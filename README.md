@@ -1,6 +1,6 @@
 # Timpla Revit-Tools
 
-Eigene Revit-Knöpfe von Timpla für pyRevit.
+Eigene Revit-Tools von Timpla für pyRevit.
 
 | Person | GitHub | Rolle |
 |---|---|---|
@@ -8,7 +8,7 @@ Eigene Revit-Knöpfe von Timpla für pyRevit.
 | Shadi Zaghloul | – | Entwickler |
 | Maik Reichert | – | IT-Leitung, Owner (Budget) |
 
-## Knöpfe
+## Aktuelle Tools
 
 Reiter **timpla**, Gruppe **TGA**:
 
