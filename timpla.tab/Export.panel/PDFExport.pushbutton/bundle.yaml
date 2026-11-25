@@ -1,0 +1,8 @@
+title: "PDF-\nExport"
+tooltip: >-
+  Exportiert ausgewählte Pläne als PDF. Angeboten werden nur die Pläne, die im
+  Projektbrowser sichtbar sind (Filter der aktuellen Browser-Organisation). Ablauf: 1. Pläne wählen (Mehrfachauswahl),
+  2. eine PDF je Plan oder alle in einer PDF, 3. Zielordner. Papierformat kommt
+  aus dem Plankopf, Farbe, 300 dpi. Vorhandene Dateien werden nicht überschrieben,
+  sondern mit (2), (3) … ergänzt. Das Modell wird nicht verändert.
+author: timpla

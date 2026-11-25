@@ -1,0 +1,7 @@
+title: "Familie\nersetzen"
+tooltip: >-
+  Ersetzt alle Exemplare eines Familientyps in der aktiven Ansicht durch einen
+  anderen Familientyp. Ablauf: 1. zu ersetzende Familie wählen, 2. neue Familie
+  wählen, 3. Sicherheitsabfrage. Lage, Höhe und Drehung bleiben erhalten;
+  nicht ersetzbare Elemente werden im Bericht gelistet.
+author: timpla
