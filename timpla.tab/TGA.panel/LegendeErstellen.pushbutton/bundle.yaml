@@ -1,0 +1,8 @@
+title: "Legende\nerstellen"
+tooltip: >-
+  Erstellt aus der aktiven Ansicht eine Legende mit 3D-Isometrie-Bildern in
+  gleicher Größe: je Medium ein gerades Leitungsstück in der Filterfarbe und je
+  Typ ein Einbauteil vom grauen Filter tp_Standard, daneben der Typname ab
+  Position 4, gruppiert nach Gewerk. Eine vorhandene Legende gleichen Namens
+  wird ersetzt.
+author: timpla

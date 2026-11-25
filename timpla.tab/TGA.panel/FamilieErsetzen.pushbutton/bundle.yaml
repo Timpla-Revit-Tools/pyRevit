@@ -1,0 +1,9 @@
+title: "Familie\nersetzen"
+tooltip: >-
+  Ersetzt alle Exemplare eines Familientyps durch einen anderen Familientyp.
+  Ablauf: 1. Bereich wählen (aktive Ansicht oder gesamtes Projekt), 2. zu
+  ersetzenden Typ wählen, 3. neuen Typ wählen, 4. Sicherheitsabfrage. Angeboten
+  werden nur Typen, die im Projekt platziert sind, gruppiert nach Gewerk. Lage,
+  Höhe und Drehung bleiben erhalten; nicht ersetzbare Elemente werden im Bericht
+  gelistet.
+author: timpla
