@@ -8,7 +8,16 @@ import re
 
 from pyrevit import revit, DB, forms, script
 from System.Collections.Generic import List
+import sys
+# lib-Ordner der Erweiterung sicher im Suchpfad (pyRevit findet ihn sonst erst nach einem Neustart)
+_LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))), "lib")
+if _LIB not in sys.path:
+    sys.path.append(_LIB)
+from tp_ui import Tool
 
+VERSION = u"1.0"
+ui = Tool(u"PDF-Export", VERSION)
 try:            # IronPython 2
     unicode
 except NameError:  # IronPython 3 / CPython
@@ -63,7 +72,7 @@ def make_options(filename):
 all_sheets = [s for s in DB.FilteredElementCollector(doc).OfClass(DB.ViewSheet)
               if not s.IsPlaceholder and not s.IsTemplate and s.CanBePrinted]
 if not all_sheets:
-    forms.alert(u"Im Projekt gibt es keine druckbaren Pläne.", exitscript=True)
+    ui.alert(u"Im Projekt gibt es keine druckbaren Pläne.", exitscript=True)
 
 # Nur Pläne, die im Projektbrowser angezeigt werden: Filter der aktuellen
 # Browser-Organisation für Pläne (Ansichtseinstellungen ARC/TGA).
@@ -77,7 +86,7 @@ except Exception as ex:
     sheets = list(all_sheets)
     output.print_md(u"*Browser-Organisation nicht lesbar ({}), es werden alle Pläne angezeigt.*".format(ex))
 if not sheets:
-    forms.alert(u"Die Browser-Organisation „{}“ blendet alle Pläne aus.".format(org_name), exitscript=True)
+    ui.alert(u"Die Browser-Organisation „{}“ blendet alle Pläne aus.".format(org_name), exitscript=True)
 sheets.sort(key=lambda s: (s.SheetNumber, s.Name))
 hidden = len(all_sheets) - len(sheets)
 
@@ -86,10 +95,10 @@ for s in sheets:
     options[sheet_label(s)] = s
 labels = [sheet_label(s) for s in sheets]
 
-picked = forms.SelectFromList.show(labels,
-                                   title=u"1/3 – Pläne für PDF wählen (Browser: {}, {} von {} Plänen{})".format(
-                                       org_name, len(sheets), len(all_sheets),
-                                       u", {} ausgeblendet".format(hidden) if hidden else u""),
+picked = ui.select_from_list(labels,
+                                   title=u"1/3 – Pläne wählen ({} von {}{})".format(
+                                       len(sheets), len(all_sheets),
+                                       u", {} im Browser ausgeblendet".format(hidden) if hidden else u""),
                                    button_name=u"Weiter", multiselect=True, width=800, height=600)
 if not picked:
     script.exit()
@@ -98,7 +107,7 @@ picked_sheets = [options[l] for l in picked]
 # ---------------------------------------------------------------- 2. Einzeln oder zusammen
 mode = u"einzeln"
 if len(picked_sheets) > 1:
-    mode_key = forms.CommandSwitchWindow.show(
+    mode_key = ui.command_switch(
         [u"Eine PDF je Plan", u"Alle Pläne in einer PDF"],
         message=u"2/3 – Wie sollen die {} Pläne gespeichert werden?".format(len(picked_sheets)))
     if not mode_key:
@@ -108,7 +117,7 @@ if len(picked_sheets) > 1:
 combined_name = None
 if mode == u"gesamt":
     default = clean_filename(doc.Title)
-    combined_name = forms.ask_for_string(default=default, prompt=u"Dateiname der PDF (ohne .pdf):",
+    combined_name = ui.ask_for_string(default=default, prompt=u"Dateiname der PDF (ohne .pdf):",
                                          title=u"PDF-Export")
     if not combined_name:
         script.exit()
@@ -118,7 +127,7 @@ if mode == u"gesamt":
 last = cfg.get_option("last_folder", u"")
 folder = None
 if last and os.path.isdir(last):
-    choice = forms.CommandSwitchWindow.show(
+    choice = ui.command_switch(
         [u"Letzten Ordner verwenden", u"Anderen Ordner wählen"],
         message=u"3/3 – Zielordner (zuletzt: {})".format(last))
     if not choice:

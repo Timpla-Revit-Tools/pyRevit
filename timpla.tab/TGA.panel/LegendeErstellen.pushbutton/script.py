@@ -4,7 +4,12 @@
 - je Typ ein Bauteil, das der graue Filter tp_Standard erfasst und kein Medien-Filter einfärbt
   (Formteile ausgenommen)
 Unterteilt je Gewerk in Leitungen, Zubehör, Sanitärinstallationen und Geräte.
-Die Filter des Projekts werden nur gelesen, nie verändert."""
+Die Filter des Projekts werden nur gelesen, nie verändert.
+
+Maßstab: Den Knopf in der Legende (tp_Legende …) starten und den neuen Maßstab wählen. Die ganze
+Legende wird einheitlich kleiner bzw. größer: Die Texte bekommen einen Texttyp mit passender
+Schriftgröße (lib\tp_legende_massstab.py). Wurde der Maßstab schon von Hand geändert, zieht der
+Knopf nur die Schrift nach."""
 __title__ = u"Legende\nerstellen"
 __author__ = u"timpla"
 
@@ -18,6 +23,18 @@ import System
 from System.Collections.Generic import List
 
 from pyrevit import revit, DB, forms, script
+import sys
+# lib-Ordner der Erweiterung sicher im Suchpfad (pyRevit findet ihn sonst erst nach einem Neustart)
+_LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))), "lib")
+if _LIB not in sys.path:
+    sys.path.append(_LIB)
+from tp_legende_massstab import (LEGEND_PREFIX, store_scale, built_scale, adapt, needs_adapt,
+                                 is_tp_legend)
+from tp_ui import Tool
+
+VERSION = u"1.1"
+ui = Tool(u"Legende erstellen", VERSION)
 
 try:            # IronPython 2
     unicode
@@ -59,6 +76,7 @@ COL_MM = 140.0             # Spaltenbreite
 COL_MAX_MM = 400.0         # maximale Spaltenhöhe, danach neue Spalte
 PIPE_PIECE_MM = 400.0      # Schnittbereich um ein Leitungsstück (Kantenlänge)
 MARGIN_MM = 20.0           # Rand um Einbauteile im Schnittbereich
+
 
 
 # ---------------------------------------------------------------- Hilfsfunktionen
@@ -210,16 +228,60 @@ def section_box(e, is_line):
     return box
 
 
+# ---------------------------------------------------------------- Maßstab (Hilfen in lib\tp_legende_massstab.py)
+SCALES = [10, 20, 25, 50, 75, 100, 150, 200, 250]
+
+
+def adapt_legend_scale(v):
+    """In einer tp_Legende gestartet: Maßstab wählen (oder einen von Hand geänderten Maßstab
+    übernehmen) und die Schrift passend anlegen, damit die Legende einheitlich skaliert."""
+    if built_scale(v) is None:
+        ui.alert(u"In dieser Legende sind keine Bilder des Knopfs. Bitte die Grundriss- oder "
+                    u"3D-Ansicht aktiv machen, aus der die Legende entstehen soll.", exitscript=True)
+    if needs_adapt(v):
+        # Maßstab wurde von Hand geändert: nur die Schrift nachziehen
+        target = v.Scale
+        if not ui.alert(u"Der Maßstab wurde auf 1:{} geändert, die Schrift passt noch nicht dazu.\n\n"
+                           u"Schrift jetzt anpassen?".format(target), title=u"Legende: Maßstab",
+                           yes=True, no=True):
+            script.exit()
+    else:
+        choice = ui.ask_for_one_item([u"1:{}".format(s) for s in SCALES if s != v.Scale],
+                                        prompt=u"Aktuell 1:{}. Neuer Maßstab der Legende:".format(v.Scale),
+                                        title=u"Legende: Maßstab ändern")
+        if not choice:
+            script.exit()
+        target = int(choice.split(u":")[1])
+    t = DB.Transaction(doc, u"Legende: Maßstab 1:{}".format(target))
+    t.Start()
+    try:
+        if v.Scale != target:
+            v.Scale = target
+        res = adapt(v)
+        t.Commit()
+    except Exception as ex:
+        t.RollBack()
+        ui.alert(u"Abgebrochen, es wurde nichts geändert:\n{}".format(ex), title=u"Legende: Maßstab",
+                    exitscript=True)
+    ui.alert(u"Legende jetzt 1:{}, Schrift angepasst ({} Texte).".format(target, res[2]),
+                title=u"Legende: Maßstab")
+
+
+if is_tp_legend(view):
+    adapt_legend_scale(view)
+    script.exit()
+
 # ---------------------------------------------------------------- 1. Prüfen und sammeln
 if view.IsTemplate or view.ViewType not in (
         DB.ViewType.FloorPlan, DB.ViewType.CeilingPlan, DB.ViewType.EngineeringPlan,
         DB.ViewType.Section, DB.ViewType.Elevation, DB.ViewType.ThreeD, DB.ViewType.AreaPlan):
-    forms.alert(u"Bitte eine Grundriss-, Schnitt- oder 3D-Ansicht mit Bauteilen aktiv machen.", exitscript=True)
+    ui.alert(u"Bitte eine Grundriss-, Schnitt- oder 3D-Ansicht mit Bauteilen aktiv machen.\n\n"
+                u"Zum Ändern des Maßstabs den Knopf in der Legende (tp_Legende …) starten.", exitscript=True)
 
 base_legend = next((v for v in DB.FilteredElementCollector(doc).OfClass(DB.View)
                     if v.ViewType == DB.ViewType.Legend and not v.IsTemplate), None)
 if base_legend is None:
-    forms.alert(u"Im Projekt gibt es noch keine Legende. Revit kann Legenden nur durch Duplizieren "
+    ui.alert(u"Im Projekt gibt es noch keine Legende. Revit kann Legenden nur durch Duplizieren "
                 u"anlegen. Bitte einmal von Hand eine leere Legende erstellen (Ansicht → Legenden) "
                 u"und den Knopf erneut starten.", exitscript=True)
 
@@ -232,7 +294,7 @@ for fid in src.GetFilters():
 media_filters = [f for f in filters if f.Name not in SKIP_FILTERS and f.GetElementFilter() is not None]
 std = next((f for f in filters if f.Name == STANDARD_FILTER), None)
 if std is None:
-    forms.alert(u"In der Ansicht „{}“ ist der Filter {} nicht aktiv.".format(view.Name, STANDARD_FILTER),
+    ui.alert(u"In der Ansicht „{}“ ist der Filter {} nicht aktiv.".format(view.Name, STANDARD_FILTER),
                 exitscript=True)
 
 line_cat_ids = set(int(c) for c in LINE_CATS)
@@ -290,12 +352,12 @@ for e in passing(std, view):
     rows.append(make_row(e, e.Symbol, section, short_name(type_name(e.Symbol)), False))
 
 if not rows:
-    forms.alert(u"In der Ansicht „{}“ wurden weder Leitungen mit Medium noch graue Bauteile "
+    ui.alert(u"In der Ansicht „{}“ wurden weder Leitungen mit Medium noch graue Bauteile "
                 u"gefunden.".format(view.Name), exitscript=True)
 
 rows.sort(key=lambda r: r[u"sort"])
 
-legend_name = u"tp_Legende {}".format(view.Name)
+legend_name = LEGEND_PREFIX + view.Name
 old_legend = next((v for v in DB.FilteredElementCollector(doc).OfClass(DB.View)
                    if v.ViewType == DB.ViewType.Legend and not v.IsTemplate and v.Name == legend_name), None)
 
@@ -307,7 +369,7 @@ msg = (u"Legende „{}“ erstellen?\n\n"
 if old_legend is not None:
     msg += (u"\n\nDie Legende gibt es schon. Ihr Inhalt wird neu aufgebaut; "
             u"wo sie auf Plänen platziert ist, bleibt sie platziert.")
-if not forms.alert(msg, title=u"Legende erstellen", yes=True, no=True):
+if not ui.alert(msg, title=u"Legende erstellen", yes=True, no=True):
     script.exit()
 
 # ---------------------------------------------------------------- 2. Hilfs-3D-Ansichten
@@ -485,6 +547,8 @@ try:
             failed.append((r[u"text"], u"Legende: {}".format(ex)))
         y -= ROW_MM
 
+    store_scale(legend, legend.Scale)          # für spätere Maßstabswechsel merken
+
     for r, v3 in temp_views:                   # Hilfsansichten wieder löschen
         try:
             doc.Delete(v3.Id)
@@ -495,7 +559,7 @@ try:
 except Exception as ex:
     tg.RollBack()
     shutil.rmtree(tmp_dir, ignore_errors=True)
-    forms.alert(u"Abgebrochen, es wurde nichts geändert:\n{}".format(ex), title=u"Legende erstellen",
+    ui.alert(u"Abgebrochen, es wurde nichts geändert:\n{}".format(ex), title=u"Legende erstellen",
                 exitscript=True)
 
 shutil.rmtree(tmp_dir, ignore_errors=True)

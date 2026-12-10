@@ -12,9 +12,13 @@ Eigene Revit-Tools von Timpla für pyRevit.
 
 Reiter **timpla**, Gruppe **TGA**:
 
-- **Familie ersetzen**: tauscht platzierte Familientypen gegen andere aus.
-- **Legende erstellen**: erstellt aus der aktiven Ansicht eine Legende mit Bildern der Leitungen und Bauteile.
-- **PDF-Export**: exportiert ausgewählte Pläne als PDF.
+| Knopf | Was er macht | Version |
+|---|---|---|
+| **Familie ersetzen** | Typ durch anderen ersetzen. Je Bauteil einen Ursprung anklicken (z. B. Anschluss), beide liegen danach aufeinander. In der Vorschau lässt sich das neue Bauteil drehen; gilt auch für gekippte Bauteile (z. B. in der Wand). | 2.0 |
+| **Legende erstellen** | Legende mit 3D-Bildern aus der aktiven Ansicht. In der Legende gestartet: Maßstab ändern, Schrift passt sich an. | 1.1 |
+| **PDF-Export** | Gewählte Pläne als PDF, einzeln oder in einer Datei. | 1.0 |
+
+Gemeinsame Hilfen liegen in `lib/` (Firmen-Look `tp_ui.py`, Logo, Legenden-Maßstab).
 
 ## So ändern wir etwas (Vier-Augen-Prinzip)
 
@@ -32,4 +36,5 @@ Nie direkt auf `main` arbeiten. `main` bekommen alle Kolleg:innen.
 - Keine Revit-Modelle oder Familien (`.rvt`, `.rfa`) ins Repo.
 - Keine Zugangsdaten, Passwörter, Server-Pfade oder Projektdaten.
 - Code muss mit IronPython 2.7 laufen.
+- Fenster und Dialoge über `lib/tp_ui.py` (Firmenfarben, Logo, Signatur mit Versionsnummer); bei Änderungen die `VERSION` im Knopf erhöhen.
 - Jede Änderung vor dem Pull Request in Revit testen.
