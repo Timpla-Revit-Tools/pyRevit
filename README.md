@@ -14,7 +14,7 @@ Reiter **timpla**, Gruppe **TGA**:
 
 | Knopf | Was er macht | Version |
 |---|---|---|
-| **Familie ersetzen** | Typ durch anderen ersetzen. Je Bauteil einen Ursprung anklicken (z. B. Anschluss), beide liegen danach aufeinander. In der Vorschau lässt sich das neue Bauteil drehen; gilt auch für gekippte Bauteile (z. B. in der Wand). | 2.0 |
+| **Familie ersetzen** | Typ durch anderen ersetzen. Je Bauteil einen Ursprung anklicken (z. B. Anschluss), beide liegen danach aufeinander. In der Vorschau lässt sich das neue Bauteil drehen; gilt auch für gekippte Bauteile (z. B. in der Wand). | 2.1 |
 | **Legende erstellen** | Legende mit 3D-Bildern aus der aktiven Ansicht. In der Legende gestartet: Maßstab ändern, Schrift passt sich an. | 1.1 |
 | **PDF-Export** | Gewählte Pläne als PDF, einzeln oder in einer Datei. | 1.0 |
 

@@ -37,7 +37,7 @@ if _LIB not in sys.path:
 from tp_ui import Tool, DARK, GREEN, LINE, MUTED, SOFT, card, small_button, button as ui_button
 from tp_ui import text as ui_text
 
-VERSION = u"2.0"
+VERSION = u"2.1"
 ui = Tool(u"Familie ersetzen", VERSION)
 
 try:            # IronPython 2
@@ -452,7 +452,7 @@ EDGE_BRUSH = SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x20, 0x20))
 
 # Oberfläche im Firmen-Look (lib\tp_ui.py)
 HEAD_BG = SOFT
-VIEW_TIP = u"Klick: Ursprung · Mausrad: Zoom · rechte Maustaste: verschieben"
+VIEW_TIP = u"Klick: Ursprung · Mausrad drehen: Zoom · Mausrad gedrückt: verschieben"
 
 
 def heading(value):
@@ -460,7 +460,7 @@ def heading(value):
 
 
 class ViewPane(object):
-    """Eine der vier Ansichten: schattiert, Zoom (Mausrad), Verschieben (rechte Maustaste ziehen),
+    """Eine der vier Ansichten: schattiert, Zoom (Mausrad), Verschieben (Mausrad oder rechte Maustaste gedrückt ziehen),
     Ursprung-Wahl (Linksklick auf einen Fangpunkt). Der Ursprung gehört der Vorschau (owner) und
     wird in allen vier Ansichten gleichzeitig angezeigt."""
     MARGIN = 12.0
@@ -474,6 +474,7 @@ class ViewPane(object):
         self.hover = None
         self.scale, self.ox, self.oy = 1.0, 0.0, 0.0
         self.pan_from = None
+        self.pick = pick
 
         self.panel = DockPanel()
         self.panel.Margin = Thickness(2)
@@ -483,7 +484,7 @@ class ViewPane(object):
         cap.FontSize = 11
         cap.Margin = Thickness(2, 0, 0, 1)
         DockPanel.SetDock(cap, Dock.Top)
-        self.tip = VIEW_TIP if pick else u"Mausrad: Zoom · rechte Maustaste: verschieben"
+        self.tip = VIEW_TIP if pick else u"Mausrad drehen: Zoom · Mausrad gedrückt: verschieben"
         self.canvas = Canvas()
         self.canvas.Background = Brushes.White
         self.canvas.ClipToBounds = True
@@ -505,8 +506,9 @@ class ViewPane(object):
         else:
             self.canvas.MouseMove += self.on_pan_move
         self.canvas.MouseWheel += self.on_wheel
-        self.canvas.MouseRightButtonDown += self.on_pan_start
-        self.canvas.MouseRightButtonUp += self.on_pan_end
+        # Verschieben mit gedrücktem Mausrad (wie in Revit) oder rechter Maustaste
+        self.canvas.MouseDown += self.on_pan_start
+        self.canvas.MouseUp += self.on_pan_end
 
     def load(self, data, snaps, layers=None, keep_view=False):
         """data: ein Bauteil; oder layers: Liste (Daten, Deckkraft) für überlagerte Bauteile.
@@ -514,8 +516,23 @@ class ViewPane(object):
         if layers is None:
             layers = [] if data is None else [(data, 1.0)]
         self.layers = []
+        self.extent = None                  # sichtbare Geometrie (x0, x1, y0, y1) zum Einpassen
         for d, opacity in layers:
             vg = view_geometry(d, self.view)
+            if vg.get("extent") is None:
+                xs = [t[i] for t in vg["tris"] for i in (2, 4, 6)]
+                ys = [t[i] for t in vg["tris"] for i in (3, 5, 7)]
+                xs += [s[0] for s in vg["segs"]] + [s[2] for s in vg["segs"]]
+                ys += [s[1] for s in vg["segs"]] + [s[3] for s in vg["segs"]]
+                vg["extent"] = (min(xs), max(xs), min(ys), max(ys)) if xs else False
+            ext = vg["extent"]
+            if ext:
+                if self.extent is None:
+                    self.extent = ext
+                else:
+                    e0 = self.extent
+                    self.extent = (min(e0[0], ext[0]), max(e0[1], ext[1]),
+                                   min(e0[2], ext[2]), max(e0[3], ext[3]))
             img = None
             if vg["tris"]:
                 if vg.get("drawing") is None:
@@ -546,14 +563,20 @@ class ViewPane(object):
         w, h = self.canvas.ActualWidth, self.canvas.ActualHeight
         if w < 10 or h < 10:
             return
-        segs = [s for _, sg in self.layers for s in sg]
-        xs = [s[0] for s in segs] + [s[2] for s in segs] + [p[0] for p in self.proj]
-        ys = [s[1] for s in segs] + [s[3] for s in segs] + [p[1] for p in self.proj]
-        self.fitted = bool(xs)
-        if not xs:
+        # immer auf das sichtbare Bauteil einpassen, egal wo der Familienursprung liegt;
+        # Fangpunkte nur, wenn es keine Geometrie gibt
+        ext = getattr(self, "extent", None)
+        if not ext and self.proj:
+            xs = [p[0] for p in self.proj]
+            ys = [p[1] for p in self.proj]
+            ext = (min(xs), max(xs), min(ys), max(ys))
+        self.fitted = bool(ext)
+        if not ext:
             self.scale, self.ox, self.oy = 1.0, w / 2.0, h / 2.0
         else:
-            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            x0, x1, y0, y1 = ext
+            if x1 - x0 < 1e-3 and y1 - y0 < 1e-3:       # nur ein Punkt: festen Ausschnitt zeigen
+                x0, x1, y0, y1 = x0 - 0.5, x1 + 0.5, y0 - 0.5, y1 + 0.5
             dx, dy = max(x1 - x0, 1e-3), max(y1 - y0, 1e-3)
             self.scale = min((w - 2 * self.MARGIN) / dx, (h - 2 * self.MARGIN) / dy)
             self.ox = w / 2.0 - (x0 + x1) / 2.0 * self.scale
@@ -677,14 +700,20 @@ class ViewPane(object):
         self.draw()
 
     def on_pan_start(self, sender, e):
+        if e.ChangedButton not in (MouseButton.Middle, MouseButton.Right):
+            return
         self.pan_from = e.GetPosition(self.canvas)
         self.canvas.CaptureMouse()
         self.canvas.Cursor = Cursors.SizeAll
+        e.Handled = True
 
     def on_pan_end(self, sender, e):
+        if e.ChangedButton not in (MouseButton.Middle, MouseButton.Right) or self.pan_from is None:
+            return
         self.pan_from = None
         self.canvas.ReleaseMouseCapture()
-        self.canvas.Cursor = Cursors.Cross
+        self.canvas.Cursor = Cursors.Cross if self.pick else Cursors.Arrow
+        e.Handled = True
 
 
 class Preview(object):

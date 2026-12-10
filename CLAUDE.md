@@ -64,7 +64,8 @@ Neue Knöpfe werden als neuer `<Knopf>.pushbutton`-Ordner im passenden `.panel`-
 - **Das Repo ist die einzige gültige Version der Knöpfe.** Alle Knöpfe stehen in `timpla.tab\TGA.panel` (Reihenfolge über `TGA.panel\bundle.yaml`). Die MCP-Brücke (`revit-mcp-python.extension`) ist ein Fremdprojekt und gehört nicht ins Repo.
 - `CLAUDE.local.md` steht in der `.gitignore` und bleibt lokal. Die Python-`.gitignore` schließt `lib/` aus; unser `/lib/` ist per `!/lib/` ausdrücklich aufgenommen (sonst fehlen bei Kolleg:innen die Hilfen und die Knöpfe stürzen ab).
 - Letzter Push 10.12.2026: Commit „Familie ersetzen 2.0, Firmen-Look für alle Knöpfe“ (`c479464`) auf `main`. Commit-Beschreibungen kurz halten: Titel plus wenige Stichpunkte, was angepasst wurde (Nutzerwunsch 10.12.2026).
-- Rollen: IT-Chef wird **Owner** und übernimmt Budget, Buchung von GitHub Team und Abrechnung (entschieden 25.11.2026). Namen und Rollen stehen in der `README.md`. Die Test-Organisation wird direkt zur Firmen-Organisation (umbenannt und privat: erledigt).
+- Rollen: IT-Chef wird **Owner** und übernimmt Budget, Buchung von GitHub Team und Abrechnung (entschieden 25.11.2026). Namen und Rollen stehen in der `README.md`. Die Test-Organisation wird direkt zur Firmen-Organisation (umbenannt und privat: erledigt). Der zweite Entwickler ist der Organisation beigetreten (10.12.2026).
+- Benachrichtigungen: Ein Push auf GitHub löst bei niemandem eine Benachrichtigung aus. Pull Requests nur bei „Watch“ oder als angefragte:r Reviewer:in.
 - `README.md` ist bewusst schlank (Personen, Knopf-Tabelle mit Version, Ablauf, Regeln). Bei neuen oder geänderten Knöpfen die Tabelle mitpflegen.
 
 ### Gemeinsame Hilfen (`lib\`)
@@ -75,7 +76,8 @@ Neue Knöpfe werden als neuer `<Knopf>.pushbutton`-Ordner im passenden `.panel`-
 
 ### Knöpfe
 
-- **Familie ersetzen 2.0** (Stand 10.12.2026, vom Nutzer in der Oberfläche angesehen, Ersetzen noch nicht vom Nutzer getestet):
+- **Familie ersetzen 2.1** (Stand 10.12.2026, vom Nutzer in der Oberfläche angesehen, Ersetzen noch nicht vom Nutzer getestet):
+  - 2.1: Ansichten passen immer auf die sichtbare Geometrie ein (nicht mehr auf Fangpunkte/Familienursprung; getestet: alle 776 Ansichten randgenau). Verschieben mit gedrücktem Mausrad (rechte Maustaste geht weiter), Zoom mit Mausrad drehen.
   - Bereich wählen (aktive Ansicht oder Projekt), dann ein Fenster: Karte „Bisher“ ➜ Karte „Neu“ (je Liste + vier schattierte Ansichten im Quadrat: Draufsicht, vorne, links, rechts), darunter „Vorschau“ mit beiden Bauteilen übereinander (Petrol = bisher, Grün = neu).
   - Listen: nur im Projekt platzierte Typen, Suchfeld, aufklappbare Überschriften je Gewerk (`tp-TGA_Gewerk`, sonst Typname), sonst Revit-Kategorie (universell, auch Architektur). Standard Kurzname ab Position 4, Häkchen „Volle Typnamen“ (gemerkt).
   - Ansichten: aus der Geometrie eines platzierten Exemplars in Familienkoordinaten (inkl. verschachtelter Unterfamilien, sonst 2D-Symbollinien), schattiert mit Materialfarbe und dünnen Kanten (weiche Facettenkanten ausgeblendet, Nähte geschlossen). Drahtmodell wurde auf Nutzerwunsch wieder entfernt.
@@ -97,5 +99,5 @@ Neue Knöpfe werden als neuer `<Knopf>.pushbutton`-Ordner im passenden `.panel`-
 
 - Freigabe und Vorgaben der IT für GitHub einholen (gibt es schon eine eigene Git-Plattform?).
 - `LegendeErstellen` feinschleifen (später, laut Nutzer).
-- Kollegen einladen, Branch-Schutz und `CODEOWNERS` einrichten, Ablauf mit Pull Request testen.
+- Schreibrecht (Write) des Kollegen am Repo prüfen, Branch-Schutz und `CODEOWNERS` einrichten, Ablauf mit Pull Request testen.
 - Verteilung an Nutzer:innen testen (Lese-Token oder Netzlaufwerk).
